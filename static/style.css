@@ -104,11 +104,11 @@ button:focus-visible, select:focus-visible, summary:focus-visible {
     user-select: none;
     cursor: grab;
 }
-.key.alt {
+.key.key-black {
     color: #f0f6ff;
-    background: linear-gradient(180deg, #3966b0, #244784);
-    border-color: #557dc0;
-    box-shadow: inset 0 -4px #1d396c;
+    background: linear-gradient(180deg, #26374f, #111a2c);
+    border-color: #536782;
+    box-shadow: inset 0 -4px #0b1120;
 }
 .key:hover { filter: brightness(1.09); }
 .key::after {

@@ -43,6 +43,15 @@ const seedValue = document.getElementById("seed-value");
 const findButton = document.getElementById("find");
 const copyButton = document.getElementById("copy");
 const initialMessage = "배치를 정한 뒤 시드를 찾아보세요.";
+const blackKeysByCount = {
+    4: [2, 3],
+    5: [2, 4],
+    6: [2, 5],
+    7: [2, 4, 6],
+    8: [2, 4, 5, 7],
+    9: [2, 4, 6, 8],
+    10: [2, 4, 7, 9],
+};
 
 let arrangement = [];
 let selectedKey = null;
@@ -67,13 +76,15 @@ function arrangementChanged() {
 }
 
 function renderKeys(focusKey) {
+    const blackKeys = blackKeysByCount[arrangement.length];
     keybed.replaceChildren(...arrangement.map((number, index) => {
         const key = document.createElement("button");
         key.type = "button";
-        key.className = index % 2 === 0 ? "key" : "key alt";
+        const isBlack = blackKeys.includes(number);
+        key.className = isBlack ? "key key-black" : "key";
         key.dataset.key = number;
         key.textContent = number;
-        key.setAttribute("aria-label", `${number}번 건반, ${index + 1}번째 위치`);
+        key.setAttribute("aria-label", `${number}번 ${isBlack ? "흑건" : "백건"}, ${index + 1}번째 위치`);
         key.setAttribute("aria-pressed", String(selectedKey === number));
         return key;
     }));
@@ -184,18 +195,24 @@ async function findSeed() {
     showResult("시드를 찾는 중…");
 
     for (let seed = 0; seed < 2147483647; seed++) {
-        if (seed % 2048 === 0) {
+        if (seed % 8192 === 0) {
             await new Promise(resolve => setTimeout(resolve, 0));
             if (version !== searchVersion) return;
         }
         const rng = new DotNetRandom(seed);
         for (let i = 0; i < target.length; i++) current[i] = target[i];
         // Keep Qwilight's existing shuffle direction and first-match search order.
+        let matches = true;
         for (let i = 0; i < current.length - 1; i++) {
             const j = rng.next(i, current.length);
             [current[i], current[j]] = [current[j], current[i]];
+            // Later swaps never touch this position.
+            if (current[i] !== i + 1) {
+                matches = false;
+                break;
+            }
         }
-        if (current.every((number, index) => number === index + 1)) {
+        if (matches) {
             showResult(`찾은 시드: ${seed}`, seed);
             findButton.disabled = false;
             return;
