@@ -35,43 +35,190 @@ class DotNetRandom {
     }
 }
 
-function findSeed() {
-    const inputVal = document.getElementById('inputVal');
-    const input = inputVal.value.trim();
-    const resDiv = document.getElementById('result');
-    
-    if (!input) return;
+const keyCount = document.getElementById("key-count");
+const keybed = document.getElementById("keybed");
+const sequence = document.getElementById("sequence");
+const resultMessage = document.getElementById("result-message");
+const seedValue = document.getElementById("seed-value");
+const findButton = document.getElementById("find");
+const copyButton = document.getElementById("copy");
+const initialMessage = "배치를 정한 뒤 시드를 찾아보세요.";
 
-    const n = input.length;
-    const inputNumbers = input.split('').map(Number);
-    const hasDuplicate = new Set(inputNumbers).size !== n;
-    const isOutOfRange = inputNumbers.some(num => num < 1 || num > n);
-    
-    if (n > 9 || hasDuplicate || isNaN(input) || isOutOfRange) {
-        resDiv.innerText = "잘못된 배치입니다. 다시 입력해 주세요";
+let arrangement = [];
+let selectedKey = null;
+let drag = null;
+let suppressClick = false;
+let searchVersion = 0;
+let foundSeed = null;
+
+function showResult(message, seed = null) {
+    foundSeed = seed;
+    seedValue.textContent = seed ?? "—";
+    resultMessage.textContent = message;
+    copyButton.disabled = seed === null;
+}
+
+function arrangementChanged() {
+    searchVersion++;
+    findButton.disabled = false;
+    showResult(initialMessage);
+    selectedKey = null;
+    renderKeys();
+}
+
+function renderKeys(focusKey) {
+    keybed.replaceChildren(...arrangement.map((number, index) => {
+        const key = document.createElement("button");
+        key.type = "button";
+        key.className = index % 2 === 0 ? "key" : "key alt";
+        key.dataset.key = number;
+        key.textContent = number;
+        key.setAttribute("aria-label", `${number}번 건반, ${index + 1}번째 위치`);
+        key.setAttribute("aria-pressed", String(selectedKey === number));
+        return key;
+    }));
+    sequence.textContent = arrangement.join(" · ");
+    if (focusKey !== undefined) {
+        keybed.querySelector(`[data-key="${focusKey}"]`).focus({ preventScroll: true });
+    }
+}
+
+function resetArrangement() {
+    cancelDrag();
+    arrangement = Array.from({ length: Number(keyCount.value) }, (_, index) => index + 1);
+    arrangementChanged();
+}
+
+function moveKey(from, to, keepFocus = false) {
+    if (from === to || to < 0 || to >= arrangement.length) return;
+    const [key] = arrangement.splice(from, 1);
+    arrangement.splice(to, 0, key);
+    arrangementChanged();
+    if (keepFocus) keybed.children[to].focus({ preventScroll: true });
+}
+
+function destinationIndex(x, y) {
+    const bounds = keybed.getBoundingClientRect();
+    if (y < bounds.top || y > bounds.bottom || x < bounds.left || x > bounds.right) return -1;
+    let bestIndex = -1;
+    let bestDistance = Infinity;
+    for (let index = 0; index < keybed.children.length; index++) {
+        const bounds = keybed.children[index].getBoundingClientRect();
+        const distance = Math.abs(x - (bounds.left + bounds.width / 2));
+        if (distance < bestDistance) {
+            bestIndex = index;
+            bestDistance = distance;
+        }
+    }
+    return bestIndex;
+}
+
+function cancelDrag() {
+    if (drag === null) return;
+    drag.key.classList.remove("is-dragging");
+    keybed.querySelector(".drop-before, .drop-after")?.classList.remove("drop-before", "drop-after");
+    drag = null;
+}
+
+keybed.addEventListener("pointerdown", event => {
+    const key = event.target.closest(".key");
+    if (!key || !event.isPrimary || event.button !== 0) return;
+    suppressClick = false;
+    drag = { key, id: event.pointerId, x: event.clientX, y: event.clientY, moving: false };
+    key.setPointerCapture(event.pointerId);
+});
+
+keybed.addEventListener("pointermove", event => {
+    if (drag?.id !== event.pointerId) return;
+    if (!drag.moving && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 5) return;
+    drag.moving = true;
+    drag.key.classList.add("is-dragging");
+    keybed.querySelector(".drop-before, .drop-after")?.classList.remove("drop-before", "drop-after");
+    const from = arrangement.indexOf(Number(drag.key.dataset.key));
+    const to = destinationIndex(event.clientX, event.clientY);
+    if (to !== -1 && to !== from) {
+        keybed.children[to].classList.add(to < from ? "drop-before" : "drop-after");
+    }
+});
+
+keybed.addEventListener("pointerup", event => {
+    if (drag?.id !== event.pointerId) return;
+    const from = arrangement.indexOf(Number(drag.key.dataset.key));
+    const to = destinationIndex(event.clientX, event.clientY);
+    suppressClick = drag.moving;
+    cancelDrag();
+    if (suppressClick) moveKey(from, to);
+});
+
+keybed.addEventListener("pointercancel", cancelDrag);
+keybed.addEventListener("lostpointercapture", event => {
+    if (drag?.id === event.pointerId) cancelDrag();
+});
+
+keybed.addEventListener("click", event => {
+    if (suppressClick && event.detail > 0) return;
+    const key = event.target.closest(".key");
+    if (!key) return;
+    const number = Number(key.dataset.key);
+    if (selectedKey !== null && selectedKey !== number) {
+        moveKey(arrangement.indexOf(selectedKey), arrangement.indexOf(number), true);
         return;
     }
+    selectedKey = selectedKey === number ? null : number;
+    renderKeys(number);
+});
 
-    const target = Array.from({length: n}, (_, i) => i + 1);
-    resDiv.innerText = "탐색 중...";
+keybed.addEventListener("keydown", event => {
+    const key = event.target.closest(".key");
+    if (!key || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+    event.preventDefault();
+    const from = arrangement.indexOf(Number(key.dataset.key));
+    moveKey(from, from + (event.key === "ArrowLeft" ? -1 : 1), true);
+});
 
-    setTimeout(() => {
-        let found = false;
-        for (let seed = 0; seed < 2147483647; seed++) {
-            let rng = new DotNetRandom(seed);
-            let current = [...inputNumbers]; 
+async function findSeed() {
+    const version = ++searchVersion;
+    const target = [...arrangement];
+    const current = new Array(target.length);
+    findButton.disabled = true;
+    showResult("시드를 찾는 중…");
 
-            for (let i = 0; i < n - 1; i++) {
-                let j = rng.next(i, n);
-                [current[i], current[j]] = [current[j], current[i]];
-            }
-
-            if (current.every((v, idx) => v === target[idx])) {
-                resDiv.innerText = "찾은 시드: " + seed;
-                found = true;
-                break;
-            }
+    for (let seed = 0; seed < 2147483647; seed++) {
+        if (seed % 2048 === 0) {
+            await new Promise(resolve => setTimeout(resolve, 0));
+            if (version !== searchVersion) return;
         }
-        if (!found) resDiv.innerText = "시드를 찾지 못했습니다.";
-    }, 50);
+        const rng = new DotNetRandom(seed);
+        for (let i = 0; i < target.length; i++) current[i] = target[i];
+        // Keep Qwilight's existing shuffle direction and first-match search order.
+        for (let i = 0; i < current.length - 1; i++) {
+            const j = rng.next(i, current.length);
+            [current[i], current[j]] = [current[j], current[i]];
+        }
+        if (current.every((number, index) => number === index + 1)) {
+            showResult(`찾은 시드: ${seed}`, seed);
+            findButton.disabled = false;
+            return;
+        }
+    }
+    showResult("시드를 찾지 못했습니다.");
+    findButton.disabled = false;
 }
+
+copyButton.addEventListener("click", async () => {
+    const seed = foundSeed;
+    const version = searchVersion;
+    try {
+        await navigator.clipboard.writeText(String(seed));
+        if (version === searchVersion) resultMessage.textContent = `시드 ${seed} 복사 완료`;
+    } catch {
+        if (version === searchVersion) {
+            resultMessage.textContent = "위의 시드 값을 선택해 직접 복사해 주세요.";
+        }
+    }
+});
+
+keyCount.addEventListener("change", resetArrangement);
+document.getElementById("reset").addEventListener("click", resetArrangement);
+findButton.addEventListener("click", findSeed);
+resetArrangement();

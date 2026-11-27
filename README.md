@@ -4,9 +4,9 @@ A specialized utility to find the hidden random seed used for **Qwilight** note 
 
 ## 📖 How to Use
 1. **Identify the Pattern**: Check the randomized note arrangement during your Qwilight gameplay.
-2. **Input the Sequence**: Enter the specific note order you see (e.g., if you want to find the seed for a 'Denim-removed' layout, input the arrangement like `1357246`).
-3. **Find the Seed**: Press **Enter** or click **Find Seed**.
-4. **Result**: The tool will identify the exact seed that transforms the default `1234567` sequence into your input pattern.
+2. **Arrange the Keys**: Choose the key count (1–9), then drag the numbered keys into the desired order. You can also select a key and then its destination, or use Left/Right Arrow while a key has keyboard focus.
+3. **Find the Seed**: Select **시드 찾기**. The tool shows the first matching seed for the arrangement.
+4. **Apply It**: Use **복사** to copy the seed, then enter it in Qwilight. Open **Qwilight에서 시드 적용하기** for the in-game reference.
 
 ## 🖼️ Reference
 The interface includes **`image.png`**, which provides a step-by-step visual guide on how to apply the discovered seed back into the **Qwilight** game settings. It explains exactly where to input the seed value to reproduce the desired note arrangement.

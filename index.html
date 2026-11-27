@@ -1,37 +1,64 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0c1220">
     <title>Qwilight Random Seed Finder</title>
     <link rel="stylesheet" href="static/style.css">
     <link rel="icon" href="https://taehui.net/qwilight/favicon.ico">
+    <script src="static/script.js" defer></script>
 </head>
 <body>
+    <main class="workspace">
+        <header class="page-header">
+            <h1><span>Qwilight</span> Random Seed Finder</h1>
+            <p>원하는 건반 순서를 만들고, Qwilight에서 같은 배치를 재현할 시드를 찾으세요.</p>
+        </header>
 
-    <div class="header-section">
-        <h2>Qwilight Random Seed Finder</h2>
-        <div class="description">
-            바꾸고 싶은 배치를 입력하면 시드를 찾아줍니다<br>
-            ex: 데님 제거하고 싶어요 => 1357246 입력
-        </div>
-        <div class="notice">
-            랜덤 시드 파인더는 9키 이하의 키에서만 사용 가능합니다
-        </div>
-        
-        <div class="input-group">
-            <input type="text" id="inputVal" placeholder="ex) 1357246" maxlength="15" onkeyup="if(window.event.keyCode==13){findSeed()}">
-            <button onclick="findSeed()">시드 찾기</button>
-        </div>
-        
-        <div id="result"></div>
-    </div>
+        <div class="workspace-grid">
+            <section class="panel editor" aria-labelledby="editor-title">
+                <div class="panel-heading">
+                    <h2 id="editor-title">건반 배치</h2>
+                    <button type="button" class="secondary" id="reset">초기화</button>
+                </div>
+                <div class="key-count">
+                    <label for="key-count">건반 수</label>
+                    <select id="key-count">
+                        <option value="1">1키</option>
+                        <option value="2">2키</option>
+                        <option value="3">3키</option>
+                        <option value="4">4키</option>
+                        <option value="5">5키</option>
+                        <option value="6">6키</option>
+                        <option value="7" selected>7키</option>
+                        <option value="8">8키</option>
+                        <option value="9">9키</option>
+                    </select>
+                </div>
+                <p class="hint" id="key-help">건반을 원하는 위치로 드래그하세요. 두 건반을 차례로 눌러도 이동할 수 있습니다.</p>
+                <p class="sr-only" id="keyboard-help">건반에 초점을 맞춘 상태에서 왼쪽 또는 오른쪽 화살표로 이동할 수 있습니다.</p>
+                <div class="keybed" id="keybed" role="group" aria-label="건반 순서" aria-describedby="key-help keyboard-help"></div>
+                <div class="sequence"><span>현재 순서</span><output id="sequence" aria-live="polite"></output></div>
+            </section>
 
-    <div class="image-section">
-        <img src="image.png" alt="image.png" class="fixed-image">
-    </div>
+            <section class="panel result-panel" aria-labelledby="result-title">
+                <h2 id="result-title">랜덤 시드</h2>
+                <div class="result-display" id="result" role="status" aria-live="polite" aria-atomic="true">
+                    <span id="seed-value" class="seed-value" aria-hidden="true">—</span>
+                    <span id="result-message">배치를 정한 뒤 시드를 찾아보세요.</span>
+                </div>
+                <div class="actions">
+                    <button type="button" id="find" class="primary">시드 찾기</button>
+                    <button type="button" id="copy" class="secondary" disabled>복사</button>
+                </div>
+            </section>
+        </div>
 
-    <script src="static/script.js"></script>
+        <details class="guide">
+            <summary>Qwilight에서 시드 적용하기</summary>
+            <img src="image.png" alt="Qwilight 플레이 설정에서 랜덤 시드를 입력하는 위치를 보여 주는 안내 이미지" loading="lazy">
+        </details>
+    </main>
 </body>
 </html>
-
