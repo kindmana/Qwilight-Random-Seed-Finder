@@ -172,7 +172,11 @@ keybed.addEventListener("click", event => {
     if (!key) return;
     const number = Number(key.dataset.key);
     if (selectedKey !== null && selectedKey !== number) {
-        moveKey(arrangement.indexOf(selectedKey), arrangement.indexOf(number), true);
+        const from = arrangement.indexOf(selectedKey);
+        const to = arrangement.indexOf(number);
+        [arrangement[from], arrangement[to]] = [arrangement[to], arrangement[from]];
+        arrangementChanged();
+        keybed.children[to].focus({ preventScroll: true });
         return;
     }
     selectedKey = selectedKey === number ? null : number;
